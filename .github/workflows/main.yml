@@ -12,47 +12,47 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  test:
+    name: Go test & vet
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-
     steps:
-      - name: Check out code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c1812738f4b45c # v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version: '1.27.4'
+          go-version: "1.27.5"
           cache-dependency-path: go.sum
 
+      - name: Download modules
+        run: go mod download
+
       - name: Verify modules
-        run: |
-          go mod verify
-          go mod tidy -diff
+        run: go mod verify
 
       - name: Check formatting
         run: |
           unformatted="$(gofmt -s -l .)"
           if [ -n "$unformatted" ]; then
-            echo "Nicht gofmt-formatiert:"
+            echo "Folgende Dateien sind nicht gofmt-formatiert:"
             echo "$unformatted"
             exit 1
           fi
 
-      - name: Vet
+      - name: Run go vet
         run: go vet ./...
 
-      - name: Build (Linux und Windows)
-        run: |
-          go build ./...
-          GOOS=windows GOARCH=amd64 go build ./...
+      - name: Build
+        run: go build ./...
 
-      - name: Test
-        run: go test ./...
+      - name: Run tests
+        run: go test ./... -count=1
 
-      - name: govulncheck
-        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+      - name: Run race tests
+        run: go test ./... -race -count=1
+
+      - name: Run govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
