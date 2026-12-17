@@ -171,3 +171,51 @@ func BenchmarkSessionCreation(b *testing.B) {
 		}
 	}
 }
+
+// TestValidateFTPArgument covers issue #49: CR/LF in FTP arguments must be
+// rejected so no additional commands can be injected.
+func TestValidateFTPArgument(t *testing.T) {
+	rejected := []string{
+		"/tmp/file\rDELE /etc/passwd",
+		"/tmp/file\nDELE /etc/passwd",
+		"/tmp/file\r\nDELE /etc/passwd",
+		"user\r\nPASS x",
+		"pass\x00word",
+	}
+	for _, value := range rejected {
+		if err := validateFTPArgument("remote path", value); err == nil {
+			t.Errorf("expected %q to be rejected", value)
+		}
+	}
+	accepted := []string{"/tmp/file.txt", "relative/path with spaces.txt", "user@example.com", ""}
+	for _, value := range accepted {
+		if err := validateFTPArgument("remote path", value); err != nil {
+			t.Errorf("expected %q to be accepted, got %v", value, err)
+		}
+	}
+}
+
+// TestClientRejectsCRLFBeforeNetwork ensures the public entry points fail
+// before any network or file access when a path contains CR/LF.
+func TestClientRejectsCRLFBeforeNetwork(t *testing.T) {
+	client := &Client{}
+	bad := "/tmp/x\r\nDELE /tmp/y"
+	if err := client.Upload("/nonexistent/local", bad); err == nil {
+		t.Error("Upload must reject CR/LF in remote path")
+	}
+	if err := client.Download(bad, "/tmp/local"); err == nil {
+		t.Error("Download must reject CR/LF in remote path")
+	}
+	if _, err := client.List(bad); err == nil {
+		t.Error("List must reject CR/LF in remote path")
+	}
+	if err := client.ensureRemoteDir(bad); err == nil {
+		t.Error("ensureRemoteDir must reject CR/LF in remote path")
+	}
+	if _, err := client.sendUser("user\nPASS x"); err == nil {
+		t.Error("sendUser must reject CR/LF in username")
+	}
+	if err := client.sendPass("pass\r\nDELE x"); err == nil {
+		t.Error("sendPass must reject CR/LF in password")
+	}
+}

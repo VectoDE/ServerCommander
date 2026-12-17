@@ -34,6 +34,27 @@ type Client struct {
 	tlsConfig *tls.Config
 }
 
+// validateFTPArgument rejects CR, LF and NUL in values that are placed on
+// the FTP control connection. Without this check a crafted path, user name
+// or password could terminate the current command and inject additional
+// FTP commands (command injection, issue #49).
+func validateFTPArgument(name, value string) error {
+	if strings.ContainsAny(value, "\r\n\x00") {
+		return fmt.Errorf("invalid %s: must not contain CR, LF or NUL characters", name)
+	}
+	return nil
+}
+
+// sendLine validates and sends one complete FTP command line. Every command
+// that carries user-controlled data goes through this sink, so no call site
+// can bypass the CR/LF check.
+func (c *Client) sendLine(line string) error {
+	if err := validateFTPArgument("FTP command", line); err != nil {
+		return err
+	}
+	return c.control.PrintfLine("%s", line)
+}
+
 // Connect establishes a control connection and authenticates the user.
 func Connect(session config.Session, password string) (*Client, error) {
 	address := net.JoinHostPort(session.Host, strconv.Itoa(session.Port))
@@ -89,6 +110,9 @@ func (c *Client) Close() error {
 
 // Upload stores a local file on the remote server.
 func (c *Client) Upload(localPath, remotePath string) error {
+	if err := validateFTPArgument("remote path", remotePath); err != nil {
+		return err
+	}
 	file, err := os.Open(localPath)
 	if err != nil {
 		return fmt.Errorf("failed to open local file: %w", err)
@@ -114,6 +138,9 @@ func (c *Client) Upload(localPath, remotePath string) error {
 
 // Download retrieves a remote file and stores it locally.
 func (c *Client) Download(remotePath, localPath string) error {
+	if err := validateFTPArgument("remote path", remotePath); err != nil {
+		return err
+	}
 	dataConn, err := c.openDataConnection("RETR " + remotePath)
 	if err != nil {
 		return err
@@ -139,6 +166,9 @@ func (c *Client) Download(remotePath, localPath string) error {
 
 // List returns a directory listing.
 func (c *Client) List(path string) ([]Entry, error) {
+	if err := validateFTPArgument("remote path", path); err != nil {
+		return nil, err
+	}
 	dataConn, err := c.openDataConnection("LIST " + path)
 	if err != nil {
 		return nil, err
@@ -165,7 +195,7 @@ func (c *Client) List(path string) ([]Entry, error) {
 }
 
 func (c *Client) startTLS() error {
-	if err := c.control.PrintfLine("AUTH TLS"); err != nil {
+	if err := c.sendLine("AUTH TLS"); err != nil {
 		return err
 	}
 	if _, _, err := c.read(234); err != nil {
@@ -211,7 +241,10 @@ func (c *Client) startTLS() error {
 }
 
 func (c *Client) sendUser(username string) (int, error) {
-	if err := c.control.PrintfLine("USER %s", username); err != nil {
+	if err := validateFTPArgument("username", username); err != nil {
+		return 0, err
+	}
+	if err := c.sendLine("USER " + username); err != nil {
 		return 0, err
 	}
 	code, _, err := c.read(331, 230)
@@ -222,7 +255,10 @@ func (c *Client) sendPass(password string) error {
 	if password == "" {
 		return fmt.Errorf("password is required for FTP session '%s'", c.session.Alias)
 	}
-	if err := c.control.PrintfLine("PASS %s", password); err != nil {
+	if err := validateFTPArgument("password", password); err != nil {
+		return err
+	}
+	if err := c.sendLine("PASS " + password); err != nil {
 		return err
 	}
 	_, _, err := c.read(230)
@@ -230,6 +266,9 @@ func (c *Client) sendPass(password string) error {
 }
 
 func (c *Client) openDataConnection(command string) (net.Conn, error) {
+	if err := validateFTPArgument("FTP command", command); err != nil {
+		return nil, err
+	}
 	host, port, err := c.enterPassiveMode()
 	if err != nil {
 		return nil, err
@@ -248,7 +287,7 @@ func (c *Client) openDataConnection(command string) (net.Conn, error) {
 		}
 	}
 
-	if err := c.control.PrintfLine("%s", command); err != nil {
+	if err := c.sendLine(command); err != nil {
 		dataConn.Close()
 		return nil, err
 	}
@@ -267,7 +306,7 @@ func (c *Client) readTransferResponse() error {
 }
 
 func (c *Client) enterPassiveMode() (string, int, error) {
-	if err := c.control.PrintfLine("PASV"); err != nil {
+	if err := c.sendLine("PASV"); err != nil {
 		return "", 0, err
 	}
 	_, message, err := c.read(227)
@@ -300,6 +339,9 @@ func (c *Client) enterPassiveMode() (string, int, error) {
 }
 
 func (c *Client) ensureRemoteDir(dir string) error {
+	if err := validateFTPArgument("remote path", dir); err != nil {
+		return err
+	}
 	if dir == "." || dir == "/" || dir == "" {
 		return nil
 	}
@@ -311,7 +353,7 @@ func (c *Client) ensureRemoteDir(dir string) error {
 			continue
 		}
 		path += "/" + segment
-		if err := c.control.PrintfLine("MKD %s", path); err != nil {
+		if err := c.sendLine("MKD " + path); err != nil {
 			return err
 		}
 		if _, _, err := c.read(257, 550); err != nil {
