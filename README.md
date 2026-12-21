@@ -23,7 +23,7 @@ It features a **colorized console**, **stable connections**, and **practical fil
 
 ### Prerequisites
 
-- Go (version 1.16 or higher)
+- Go (1.26 or newer, see `go.mod`)
 - Git
 - SSH client, FTP/SFTP client (optional)
 
@@ -88,7 +88,7 @@ Key commands inside the shell:
 
 ### Requirements
 
-- Go 1.20+ for building (the module targets Go 1.23).
+- Go 1.26+ for building (see `go.mod`; the module pins toolchain 1.27.5).
 - OpenSSH client tools (`ssh` and `sftp`) available in `PATH` for SSH/SFTP features.
 - Remote FTP servers must allow passive connections when using the FTP client.
 - Password prompts in the interactive shell are echoed. Prefer SSH keys or run the system tools directly if hidden input is required.
@@ -106,3 +106,21 @@ Key commands inside the shell:
 
 **ServerCommander** is a **alternative to PuTTY**, but with **integrated FTP/SFTP support** and packaged as a **standalone executable** for Windows, Linux, and macOS.
 It is perfect for **system administrators and developers** who need a **fast and efficient server management tool**.
+
+## Documentation
+
+Full documentation: <https://VectoDE.github.io/ServerCommander/> – source in [docs/](docs/).
+
+## Contributing
+
+Contributions are welcome:
+
+- Read [CONTRIBUTING.md](docs/CONTRIBUTING.md) before opening a pull request.
+- `main` is protected: changes go through a pull request, and the checks
+  `Go test & vet`, `Analyze (go)` and `Analyze (actions)` must be green.
+  External contributions need at least one approving review.
+- Use [Discussions](https://github.com/VectoDE/ServerCommander/discussions) for
+  questions and the [Wiki](https://github.com/VectoDE/ServerCommander/wiki) for
+  longer notes.
+- Report security problems privately via
+  [Security Advisories](https://github.com/VectoDE/ServerCommander/security/advisories/new).

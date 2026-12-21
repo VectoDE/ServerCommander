@@ -1,145 +1,100 @@
-# ServerCommander - Installation Guide
-
-This document provides a step-by-step guide on how to install **ServerCommander** on different operating systems.
+# Installation
 
 ## Prerequisites
 
-Before installing ServerCommander, ensure that you have the following dependencies installed:
+- **Go 1.26 or newer** for building from source (see `go.mod`; the module
+  pins toolchain 1.27.5) → <https://go.dev/doc/install>
+- **Git** for cloning the repository
+- **OpenSSH client** (`ssh`, `sftp`) for SSH/SFTP features – preinstalled on
+  Linux/macOS, optional feature on Windows 10/11
+- **`sshpass`** (optional) if you want SFTP password authentication without
+  an interactive prompt
 
-- **Go 1.20+** (required for building from source) → [Download Go](https://go.dev/doc/install)
-- **Git** (for cloning the repository) → [Download Git](https://git-scm.com/downloads)
-- **SSH & SFTP Clients** (pre-installed on most systems)
-- **FTP Client** (optional, only if using FTP functionality)
-- **Make** (for Linux/macOS users)
+## Install from a release
 
-## Installation Methods
+Precompiled binaries are attached to the
+[GitHub Releases](https://github.com/VectoDE/ServerCommander/releases).
+For release `1.0.0` these are:
 
-### 1. Download Precompiled Binaries (Recommended)
+- `ServerCommander-windows-amd64.exe`
+- `ServerCommander-linux-amd64`
+- `ServerCommander-darwin-amd64`
+- `ServerCommander-v1.0.0.zip` (all files)
 
-The easiest way to install ServerCommander is by downloading the latest precompiled binary for your system.
+Asset names can change between releases; check the release page.
 
-#### Linux & macOS
-
-```bash
-curl -L -o server-commander https://github.com/yourrepo/servercommander/releases/latest/download/server-commander-linux
-chmod +x server-commander
-sudo mv server-commander /usr/local/bin/
-```
-
-#### Windows
-
-1. Download ```server-commander.exe``` from the latest [GitHub Releases](https://github.com/VectoDE/ServerCommander/releases).
-2. Move the file to a folder in your ```PATH``` (e.g., ```C:\Program Files\ServerCommander```).
-3. Add the folder to the system ```PATH``` if necessary.
-4. Open ```cmd``` or ```PowerShell``` and run:
-
-    ```bash
-    server-commander --version
-    ```
-
-### 2. Install via Homebrew (macOS/Linux)
-
-If you are using Homebrew, you can install ServerCommander with:
+### Linux / macOS
 
 ```bash
-brew install yourrepo/tap/server-commander
-```
-
-### 3. Build from Source (For Developers)
-
-If you want to build the project from source, follow these steps:
-
-#### Step 1: Clone the Repository
-
-```bash
-git clone https://github.com/yourrepo/servercommander.git
-cd servercommander
-```
-
-#### Step 2: Build the Application
-
-```bash
-make build  # For Linux/macOS
-make build-windows  # For Windows
-```
-
-#### Step 3: Run the Application
-
-```bash
-./bin/server-commander --help  # Linux/macOS
-bin\server-commander.exe --help  # Windows
-```
-
-## Configuration
-
-After installation, you may need to configure ServerCommander to match your requirements.
-
-### 1. Default Configuration File
-
-The default configuration is located at:
-
-- Linux/macOS: ```~/.servercommander/config.yaml```
-- Windows: ```C:\Users\<YourUser>\.servercommander\config.yaml```
-
-To create a custom config, copy the default file:
-
-```bash
-cp config/default.yaml ~/.servercommander/config.yaml
-```
-
-### 2. Environment Variables
-
-You can also configure the application using environment variables:
-
-```bash
-export SERVERCOMMANDER_PORT=8080
-export SERVERCOMMANDER_LOG_LEVEL=debug
-```
-
-## Uninstallation
-
-To remove **ServerCommander**, follow these steps:
-
-### Linux/macOS
-
-```bash
-sudo rm -f /usr/local/bin/server-commander
-rm -rf ~/.servercommander
+curl -LO https://github.com/VectoDE/ServerCommander/releases/latest/download/ServerCommander-linux-amd64
+chmod +x ServerCommander-linux-amd64
+sudo mv ServerCommander-linux-amd64 /usr/local/bin/server-commander
 ```
 
 ### Windows
 
-1. Delete ```server-commander.exe``` from its installation directory.
-2. Remove the configuration folder: ```C:\Users\<YourUser>\.servercommander```
+1. Download `ServerCommander-windows-amd64.exe` from the latest release.
+2. Move it to a folder in your `PATH` (for example
+   `C:\Program Files\ServerCommander`) and rename it to
+   `ServerCommander.exe`.
+3. Run it from `cmd` or PowerShell:
+
+   ```powershell
+   ServerCommander.exe
+   ```
+
+There is no Homebrew tap, MSI installer or package repository.
+
+## Build from source
+
+```bash
+git clone https://github.com/VectoDE/ServerCommander.git
+cd ServerCommander
+go build -o build/server-commander ./src      # Linux/macOS
+go build -o build\server-commander.exe ./src  # Windows
+```
+
+Run it:
+
+```bash
+./build/server-commander
+```
+
+The Go CI workflow builds for Linux and Windows, runs `go vet`, the tests
+and `govulncheck` on every pull request.
+
+## First start
+
+After starting the binary you are in the interactive shell. Create a session
+and connect:
+
+```text
+session add myserver
+connect myserver
+```
+
+See [Configuration](CONFIGURATION.md) for the files ServerCommander creates
+under the user config directory.
+
+## Uninstall
+
+1. Delete the binary.
+2. Delete the configuration directory
+   (`%AppData%\servercommander` on Windows,
+   `~/.config/servercommander` on Linux,
+   `~/Library/Application Support/servercommander` on macOS) if you also
+   want to remove sessions and logs.
 
 ## Troubleshooting
 
-### 1. Command Not Found
+- **`command not found`:** the binary is not in your `PATH` (`echo $PATH`,
+  `$env:Path` in PowerShell).
+- **`permission denied` (Linux/macOS):** `chmod +x server-commander`.
+- **SSH/SFTP fails:** check that `ssh` and `sftp` are in `PATH`.
+- **FTP connection fails:** the server must allow passive-mode connections;
+  for FTPS enable `useTls` in the session.
+- **Session file not readable:** check permissions of
+  `sessions.json` (mode `0600`, owned by your user).
 
-Ensure the binary is in your system ```PATH```.
-
-```bash
-echo $PATH  # Linux/macOS
-$env:Path   # Windows (PowerShell)
-```
-
-### 2. Permission Denied
-
-If you get a permission error, try:
-
-```bash
-chmod +x server-commander
-sudo ./server-commander
-```
-
-### 3. Configuration Not Loading
-
-Make sure the config file is in the correct location and formatted properly.
-
-```bash
-cat ~/.servercommander/config.yaml
-```
-
-## Need Help?
-
-If you encounter issues, check the [documentation](DOCUMENTATION.md) or open an issue on [GitHub](https://github.com/VectoDE/ServerCommander/issues).
+More help: [open an issue](https://github.com/VectoDE/ServerCommander/issues)
+or read the [documentation](index.md).

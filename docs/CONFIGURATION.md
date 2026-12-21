@@ -1,147 +1,104 @@
-# ServerCommander - Configuration Guide
+# Configuration
 
-This document provides details on how to configure ServerCommander to suit your needs. It includes explanations of configuration files, available options, and customization settings.
+ServerCommander stores its configuration as plain JSON files in the user
+configuration directory. There is no YAML configuration file, no `--config`
+flag and no environment variables to set.
 
-## Configuration File Location
+## Configuration directory
 
-By default, ServerCommander uses a YAML configuration file located at:
-    ```bash
-    ~/.servercommander/config.yaml  # Linux & macOS
-    %USERPROFILE%\.servercommander\config.yaml  # Windows
-    ```
+The directory is `<user config dir>/servercommander` (created with mode
+`0700`):
 
-Alternatively, you can specify a custom configuration file using the ```--config``` flag:
-    ```bash
-    server-commander --config /path/to/custom-config.yaml
-    ```
+| OS | Path |
+|----|------|
+| Windows | `%AppData%\servercommander` |
+| Linux | `~/.config/servercommander` (or `$XDG_CONFIG_HOME/servercommander`) |
+| macOS | `~/Library/Application Support/servercommander` |
 
-## Default Configuration File Structure
+Layout:
 
-```bash
-server:
-  host: 0.0.0.0
-  port: 22
-  default_protocol: ssh
-  timeout: 30  # Timeout for connections in seconds
-
-authentication:
-  use_key_auth: true  # Enable SSH key authentication
-  private_key_path: ~/.ssh/id_rsa  # Path to private key
-  allow_passwords: false  # Allow password authentication
-
-theme:
-  color_scheme: dark  # Available options: dark, light, solarized, custom
-  custom_theme_path: ~/.servercommander/themes/custom.yaml
-
-logging:
-  enable: true
-  log_file: ~/.servercommander/servercommander.log
-  level: info  # Available options: debug, info, warn, error
-
-session:
-  save_sessions: true  # Save session history
-  session_timeout: 600  # Timeout before session closes (in seconds)
-  max_sessions: 5  # Maximum concurrent sessions
-
-ftp:
-  enable: true
-  default_port: 21
-  passive_mode: true
-  max_transfer_speed: 1024  # KB/s
-
-sftp:
-  enable: true
-  default_port: 22
-  max_transfer_speed: 1024  # KB/s
-
-updates:
-  auto_check: true  # Automatically check for updates
-  notify: true  # Notify user when updates are available
+```text
+servercommander/
+├── sessions.json        # session metadata (mode 0600)
+├── logs/
+│   └── servercommander.log
+└── secrets/             # only if no OS keyring is available (mode 0600)
 ```
 
-## Detailed Configuration Options
+## Sessions (`sessions.json`)
 
-### 1. Server Settings (```server:```)
+Sessions are managed with the `session` command:
 
-- ```host```: Defines the server address (default: ```0.0.0.0```).
-- ```port```: Sets the port for SSH and SFTP connections (default: ```22```).
-- ```default_protocol```: Chooses between ```ssh```, ```sftp```, or ```ftp``` (default: ```ssh```).
-- ```timeout```: Specifies connection timeout in seconds (default: ```30```).
+```text
+session add <alias>        # create or update (guided prompts)
+session list               # list all sessions
+session show <alias>       # show one session
+session remove <alias>     # delete one session
+```
 
-### 2. Authentication (```authentication:```)
+Aliases are case-insensitive and stored in lower case. The file has this
+shape:
 
-- ```use_key_auth```: Enables SSH key authentication (default: ```true```).
-- ```private_key_path```: Defines the private SSH key location.
-- ```allow_passwords```: Allows password authentication if set to ```true``` (default: ```false```).
+```json
+{
+  "sessions": {
+    "myserver": {
+      "alias": "myserver",
+      "protocol": "ssh",
+      "host": "example.org",
+      "port": 22,
+      "username": "alice",
+      "authMethod": "private_key",
+      "keyPath": "C:\\Users\\alice\\.ssh\\id_ed25519",
+      "requiresPass": false,
+      "description": "Test server",
+      "createdAt": "2026-12-21T10:00:00Z",
+      "updatedAt": "2026-12-21T10:00:00Z"
+    }
+  }
+}
+```
 
-### 3. Theme (```theme:```)
+Fields:
 
-- ```color_scheme```: Available options: ```dark```, ```light```, ```solarized```, ```custom```.
-- ```custom_theme_path```: Path to a custom YAML theme file.
+| Field | Meaning |
+|-------|---------|
+| `alias` | Unique, lower-case identifier |
+| `protocol` | `ssh`, `sftp` or `ftp` |
+| `host`, `port`, `username` | Connection target |
+| `authMethod` | `password` or `private_key` |
+| `keyPath` | Path to the private key (only for `private_key`) |
+| `useTls`, `skipTlsVerify`, `tlsCAFile` | FTP/FTPS TLS options |
+| `description` | Free text |
+| `requiresPass` | Whether a password is asked at connect time |
+| `createdAt`, `updatedAt` | UTC timestamps |
 
-### 4. Logging (```logging:```)
+**Passwords are never written to this file.**
 
-- ```enable```: Enables logging (default: ```true```).
-- ```log_file```: Specifies log file location.
-- ```level```: Log verbosity: ```debug```, ```info```, ```warn```, ```error```.
+## Secrets
 
-### 5. Session Management (```session:```)
+Sensitive values (key passphrase, custom CA content, key path) are stored in
+the OS keyring:
 
-- ```save_sessions```: Saves previous session history.
-- ```session_timeout```: Timeout before session closes (in seconds).
-- ```max_sessions```: Maximum concurrent open sessions.
+- Windows: Credential Manager
+- macOS: Keychain
+- Linux: Secret Service (GNOME Keyring, KWallet, …)
 
-### 6. FTP Configuration (```ftp:```)
+If no keyring is available (for example on a headless server), they are
+written to `secrets/<alias>.secret` with mode `0600` instead. That fallback
+is protected by file permissions only, not encrypted.
 
-- ```enable```: Enables FTP functionality (default: ```true```).
-- ```default_port```: Sets default FTP port (default: ```21```).
-- ```passive_mode```: Enables FTP passive mode.
-- ```max_transfer_speed```: Limits transfer speed (default: ```1024 KB/s```).
+## Logs
 
-### 7. SFTP Configuration (```sftp:```)
+Structured logs are appended to
+`<config dir>/servercommander/logs/servercommander.log` (mode `0600`).
+Messages are sanitized: passwords, tokens, private keys, authorization
+headers and session IDs are redacted before they are written.
 
-- ```enable```: Enables SFTP functionality (default: ```true```).
-- ```default_port```: Sets default SFTP port (default: ```22```).
-- ```max_transfer_speed```: Limits transfer speed (default: ```1024 KB/s```).
+## Backup and cleanup
 
-### 8. Updates (updates:)
-
-- ```auto_check```: Automatically checks for software updates.
-- ```notify```: Notifies the user when updates are available.
-
-## Modifying Configuration
-
-### 1. Editing the Config File Manually
-
-Edit the ```config.yaml``` file using any text editor:
-    ```bash
-    nano ~/.servercommander/config.yaml
-    ```
-
-### 2. Using Command-Line Flags
-
-Some options can be overridden using CLI flags:
-    ```bash
-    server-commander --port 2222 --default_protocol ftp
-    ```
-
-### 3. Using Environment Variables
-
-You can override settings using environment variables:
-    ```bash
-    export SERVERCOMMANDER_PORT=2222
-    export SERVERCOMMANDER_DEFAULT_PROTOCOL=ftp
-    ```
-
-## Resetting Configuration
-
-To reset the configuration to default values:
-    ```bash
-    server-commander --reset-config
-    ```
-
-This will restore the default ```config.yaml``` file.
-
-## Conclusion
-
-This guide covers the essential configuration settings for ServerCommander. Adjust these parameters to optimize security, logging, sessions, and transfer protocols according to your needs. For more information, refer to the [API documentation](API.md) or check the [Contributing Guide](CONTRIBUTING.md).
+- Back up `sessions.json` if you want to keep your session list; do not
+  copy secrets to untrusted machines.
+- To reset, exit ServerCommander and delete the configuration directory.
+- Uninstalling: remove the binary and the configuration directory (see
+  [Installation](INSTALL.md)).
