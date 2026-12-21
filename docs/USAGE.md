@@ -1,141 +1,85 @@
-# ServerCommander Usage Guide
+# Usage
 
-## Overview
-
-ServerCommander provides a powerful command-line interface (CLI) to manage remote servers over SSH, FTP, and SFTP, transfer files, and monitor server status. Below is a guide on how to use the tool efficiently.
-
-## Installation
-
-Before using ServerCommander, you need to install it. Please refer to the [Installation Guide](INSTALL.md) for details on how to set up ServerCommander on your system.
-
-## Basic Commands
-
-### 1. SSH Connection
-
-To connect to a remote server via SSH:
+ServerCommander is an interactive shell. Start the binary and type commands
+at the prompt; `help` lists everything, `exit` shuts down cleanly.
 
 ```bash
-server-commander ssh user@host
+./build/server-commander
 ```
 
-This command initiates an SSH session with the specified server. You will be prompted for the password or key if needed.
+## Sessions
 
-### 2. FTP Connection
+A session stores protocol, host, port, user name and authentication method
+under an alias. Passwords are asked at connect time and never stored.
 
-To connect to a remote server via FTP:
-
-```bash
-server-commander ftp user@host
+```text
+session add <alias>       # create or update (guided prompts)
+session list              # show all sessions
+session show <alias>      # show one session
+session remove <alias>    # delete a session
 ```
 
-This command opens an FTP session with the server, allowing you to transfer files.
+During `session add` you choose:
 
-### 3. SFTP Connection
+- Protocol: `ssh`, `sftp` or `ftp`
+- Host, port (default 22 for SSH/SFTP, 21 for FTP), user name
+- Authentication: `password` or `private_key`
+- For FTP: whether to use TLS and optional CA file / skip verification
 
-For secure file transfers via SFTP:
+## SSH
 
-```bash
-server-commander sftp user@host
+```text
+connect <alias>              # interactive SSH shell
+ssh connect <alias>          # same, explicit
+ssh exec <alias> <command>    # run one command and print output
 ```
 
-This command uses the SFTP protocol for secure file transfers over the SSH connection.
+Host keys are verified against `~/.ssh/known_hosts`; a new key is shown with
+its fingerprint and must be confirmed. The interactive shell is the system
+OpenSSH client.
 
-### 4. List Servers
+## SFTP
 
-To list all the servers that are available in your configuration:
-
-```bash
-server-commander list
+```text
+sftp list <alias> [remote-path]
+sftp upload <alias> <local> <remote>
+sftp download <alias> <remote> <local>
 ```
 
-This command will show a list of configured servers, including their connection details and status.
+Only for sessions with protocol `sftp`. Uses the system `sftp` client; with
+`sshpass` installed, password authentication runs without an extra prompt.
 
-### 5. Disconnect from Server
+## FTP / FTPS
 
-To disconnect from a currently active session:
-
-```bash
-server-commander disconnect
+```text
+ftp list <alias> [remote-path]
+ftp upload <alias> <local> <remote>
+ftp download <alias> <remote> <local>
 ```
 
-This command closes the active session and terminates the connection to the server.
+Only for sessions with protocol `ftp`. The built-in client works in passive
+mode; enable TLS in the session for FTPS (`AUTH TLS`).
 
-## Advanced Commands
+## System monitor
 
-### 6. File Upload
-
-To upload a file to a remote server:
-
-```bash
-server-commander upload /local/path/to/file /remote/path
+```text
+htop
 ```
 
-This command transfers the specified file from your local machine to the specified remote path.
+Starts `htop` with the ServerCommander color theme. On Windows without
+`htop` a PowerShell process monitor is shown instead; press `Ctrl+C` to
+return.
 
-### 7. File Download
+## Other commands
 
-To download a file from a remote server:
+| Command | Effect |
+|---------|--------|
+| `help` | Print the command catalog |
+| `clear` | Clear the console and reprint the banner |
+| `exit` | Flush logs and shut down |
 
-```bash
-server-commander download /remote/path/to/file /local/path
-```
+## Notes
 
-This command downloads the specified file from the remote server to your local machine.
-
-### 8. Run a Command on the Remote Server
-
-To run a command remotely via SSH:
-
-```bash
-server-commander run "command_to_run"
-```
-
-This command allows you to execute a single command on the remote server without opening a full interactive session.
-
-### 9. Server Status
-
-To view the status of a server (CPU, memory, disk usage):
-
-```bash
-server-commander status server_id
-```
-
-This command provides a real-time status report of the server's resource usage.
-
-### 10. View Logs
-
-To view logs from the server:
-
-```bash
-server-commander logs server_id
-```
-
-This command shows the most recent logs from the specified server.
-
-### 11. System Monitoring with `htop`
-
-Launch the interactive `htop` monitor using the ServerCommander color palette:
-
-```bash
-server-commander htop
-```
-
-This opens `htop` in the current terminal session. Press `q` to exit the monitor and return to the ServerCommander console.
-
-> **Windows users:** If `htop` is not installed, ServerCommander automatically runs a PowerShell-based process monitor sorted by CPU usage. Use the paging controls shown in the prompt (Space/PageUp/PageDown) and press `Ctrl+C` to return.
-
-## Additional Options
-
-### Help
-
-For more information about any command, use the ```--help``` flag:
-
-```bash
-server-commander <command> --help
-```
-
-This will display the detailed help for the specified command, including options and syntax.
-
-## Conclusion
-
-ServerCommander is designed to be simple and powerful, giving you full control over remote servers. For more advanced usage and configuration options, please refer to the [API Documentation](API.md) and [Configuration Guide](CONFIGURATION.md).
+- Password prompts are echoed (see [Security and limits](SECURITY.md)).
+- All file paths can be relative to the current working directory.
+- More background: [Protocols](PROTOCOLS.md), [Configuration](CONFIGURATION.md).

@@ -2,54 +2,60 @@
 
 ## Introduction
 
-ServerCommander is a **cross-platform** command-line tool for managing **SSH, FTP, and SFTP** connections, transferring files, and monitoring system status efficiently.
+ServerCommander is a **cross-platform** terminal client for managing
+**SSH, SFTP and FTP/FTPS** connections, transferring files and monitoring
+system status.
 
-This documentation provides an in-depth look at:
+This documentation covers:
 
 - Installation & setup
-- Configuration options
-- Supported commands
+- Configuration and stored files
+- Supported protocols
+- Commands and usage
+- Security model and limits
 - API reference
 
 ## Documentation Structure
 
-| Section                                   | Description                               |
-|-------------------------------------------|-------------------------------------------|
-| [Installation](INSTALL.md)                | How to install and build the application  |
-| [Usage](USAGE.md)                         | Detailed CLI command guide                |
-| [API Reference](API.md)                   | API structure and available functions     |
-| [Configuration](CONFIGURATION.md)         | How to configure settings and themes      |
-| [Themes](THEMES.md)                       | Customizing the UI theme                  |
-| [Folder Structure](FOLDERSTRUCTURE.md)    | Explanation of the project structure      |
-| [Changelog](CHANGELOG.md)                 | Version history and new features          |
+| Section | Description |
+|---------|-------------|
+| [Installation](INSTALL.md) | How to install and build the application |
+| [Usage](USAGE.md) | Interactive shell and command reference |
+| [Protocols](PROTOCOLS.md) | SSH, SFTP, FTP/FTPS |
+| [Configuration](CONFIGURATION.md) | Sessions, secrets, logs |
+| [Security and limits](SECURITY.md) | Security model and known limits |
+| [Integrations](INTEGRATIONS.md) | CodeQL, Dependabot, Snyk, SonarCloud |
+| [API Reference](API.md) | Package structure and functions |
+| [Themes](THEMES.md) | Customizing the console theme |
+| [Folder Structure](FOLDERSTRUCTURE.md) | Project structure |
+| [Changelog](https://github.com/VectoDE/ServerCommander/blob/main/CHANGELOG.md) | Version history |
 
 ## Quick Start
 
-To start using ServerCommander, follow these steps:
-
-1. **Install dependencies** (Go, Git, SSH client)
-2. **Build the project** using:
+1. **Install prerequisites** (Go 1.26+, Git, SSH client).
+2. **Build the project**:
 
    ```bash
-   go build -o server-commander
+   go build -o build/server-commander ./src
    ```
 
-3. **Run the CLI tool**:
+3. **Run the shell**:
 
-    ```bash
-    ./server-commander
-    ```
+   ```bash
+   ./build/server-commander
+   ```
 
-4. **Connect to a server**:
+4. **Create a session and connect**:
 
-```bash
-server-commander ssh user@host
-```
+   ```text
+   session add myserver
+   connect myserver
+   ```
 
-For detailed command usage, refer to [USAGE](USAGE.md).
+For details see [USAGE](USAGE.md).
 
 ## Additional Resources
 
-Official Repository: [GitHub Link](https://github.com/VectoDE/ServerCommander)
+Official repository: [github.com/VectoDE/ServerCommander](https://github.com/VectoDE/ServerCommander)
+
 License: [MIT License](https://github.com/VectoDE/ServerCommander/blob/main/LICENSE)
-Contact: [support@hauknetz.de](mailto:support@hauknetz.de)
