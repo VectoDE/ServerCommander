@@ -28,6 +28,7 @@ This documentation covers:
 | [API Reference](API.md) | Package structure and functions |
 | [Themes](THEMES.md) | Customizing the console theme |
 | [Folder Structure](FOLDERSTRUCTURE.md) | Project structure |
+| [Releasing](RELEASING.md) | Version scheme and release checklist |
 | [Changelog](https://github.com/VectoDE/ServerCommander/blob/main/CHANGELOG.md) | Version history |
 
 ## Quick Start

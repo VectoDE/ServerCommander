@@ -18,6 +18,7 @@ colorized console.
 | [Themes](THEMES.md) | Customizing the console colors |
 | [Folder structure](FOLDERSTRUCTURE.md) | Project layout |
 | [Security audit](SECURITY_AUDIT.md) | Detailed audit notes |
+| [Releasing](RELEASING.md) | Version scheme and release checklist |
 | [Changelog](https://github.com/VectoDE/ServerCommander/blob/main/CHANGELOG.md) | Version history |
 
 ## Quick start

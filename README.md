@@ -109,7 +109,7 @@ It is perfect for **system administrators and developers** who need a **fast and
 
 ## Documentation
 
-Full documentation: <https://VectoDE.github.io/ServerCommander/> – source in [docs/](docs/).
+Full documentation: <https://vectode.github.io/ServerCommander/> – source in [docs/](docs/).
 
 ## Contributing
 
